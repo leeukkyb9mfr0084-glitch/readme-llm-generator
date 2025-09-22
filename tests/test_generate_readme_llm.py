@@ -263,5 +263,36 @@ class TestParseAndChunkRepositoryFiltering(unittest.TestCase):
         result = self._run_parser(files, include_patterns=["*.py"])
         self.assertEqual(sorted(result), sorted(["another.py", "file.py"]))
 
+    def test_include_pattern_star_py_matches_nested(self):
+        """Test that '*.py' pattern matches all .py files regardless of path depth.
+        
+        In fnmatch, '/' is not a special character, so '*' can match path separators.
+        This means '*.py' should match:
+        - file.py (root level)
+        - src/main.py (one level deep)
+        - src/lib/utils.py (two levels deep)
+        - deeply/nested/path/to/file.py (multiple levels deep)
+        """
+        files = {
+            "root_file.py": "content",
+            "src/main.py": "content",
+            "src/lib/utils.py": "content",
+            "deeply/nested/path/to/module.py": "content",
+            "tests/test_main.py": "content",
+            "docs/example.txt": "content",  # Should not match - wrong extension
+            "build/output.pyc": "content",  # Should not match - .pyc not .py
+        }
+        
+        # Test with '*.py' pattern - should match all .py files at any depth
+        result = self._run_parser(files, include_patterns=["*.py"])
+        expected = [
+            "deeply/nested/path/to/module.py",
+            "root_file.py",
+            "src/lib/utils.py",
+            "src/main.py",
+            "tests/test_main.py"
+        ]
+        self.assertEqual(sorted(result), sorted(expected))
+
 if __name__ == '__main__':
     unittest.main()
